@@ -1,0 +1,209 @@
+{
+  "name": "IT Knowledge Base Ingestion",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start demo ingestion",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        0
+      ],
+      "id": "707791cc-0a47-469b-9953-895f33e36967"
+    },
+    {
+      "parameters": {
+        "content": "### 1. Manual test\nRun this separate workflow on demand. The sample policies describe a fictional company. No employee tickets are read.",
+        "height": 240,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note Start demo ingestion",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "2e596c66-b1a6-4adc-8d0b-fbfe57555992"
+    },
+    {
+      "parameters": {
+        "jsCode": "const docs = [\n  [\n    \"Password reset\",\n    \"For a forgotten password, open the company sign-in page from a trusted bookmark and select Forgot password. Complete identity verification using an enrolled method.\",\n    \"If verification fails, contact the helpdesk through the internal directory. Never share a password or one-time code in a ticket.\"\n  ],\n  [\n    \"VPN connectivity\",\n    \"For remote access problems, check internet access, open the managed VPN client and reconnect using the company profile.\",\n    \"If VPN login still fails, record the time and error code for Network Operations. Do not disable endpoint protection.\"\n  ],\n  [\n    \"Approved PDF reader\",\n    \"In this fictional company, Adobe Acrobat Reader is the approved application for opening PDF files. Install it from the managed Software Center.\",\n    \"If the reader is missing from Software Center, submit a software request with your device ID. Editing PDFs requires separate license approval.\"\n  ],\n  [\n    \"Email setup\",\n    \"To configure corporate email, open the managed mail client and add your work account through company sign-in. Allow automatic configuration.\",\n    \"If mail stops syncing, compare with corporate webmail and report the last successful sync time. Do not forward work messages to personal mail.\"\n  ],\n  [\n    \"MFA recovery\",\n    \"For a lost authenticator, contact Identity Support through the employee directory to verify identity before resetting multifactor authentication.\",\n    \"Report lost devices or unexpected approval prompts immediately. Reject prompts you did not initiate and never disclose verification codes.\"\n  ],\n  [\n    \"Software installation\",\n    \"For a new application, search the company software catalog and use the managed installer if available.\",\n    \"For unlisted software, submit the product name, business purpose and device ID for review. Wait for approval before installing.\"\n  ],\n  [\n    \"Printer troubleshooting\",\n    \"If a print job is stuck, confirm the correct office printer, check its display and review your print queue.\",\n    \"Cancel your own stalled job and retry once. If the printer remains offline, send its asset tag, location and error code to IT.\"\n  ],\n  [\n    \"Office network troubleshooting\",\n    \"If office Wi-Fi disconnects, confirm airplane mode is off and reconnect to the managed corporate wireless profile.\",\n    \"If nearby colleagues are also offline, report the floor, affected area and start time to Network Operations.\"\n  ],\n  [\n    \"ERP access\",\n    \"For a single ERP sign-in problem, confirm access through the approved corporate network and check the internal application status page.\",\n    \"If multiple users cannot access ERP, escalate to Application Support with affected users, deadline and workaround availability. Do not mark an outage resolved from these instructions.\"\n  ],\n  [\n    \"Account unlock\",\n    \"If sign-in reports a locked account, stop retrying and use Unlock account on the trusted employee sign-in page.\",\n    \"If the account locks again, report the time and affected device to Identity Support. Report unfamiliar sign-in activity immediately.\"\n  ]\n];\nconst rows = docs.flatMap(([title,...sections],i) => sections.map((s,k)=>({\n source_ref:'KB-'+String(i+1).padStart(3,'0'), revision:'demo-v1',title,chunk_index:k,content:title+' — '+s\n})));\nreturn [{json:{rows,body:{model:'nomic-embed-text:v1.5',truncate:false,input:rows.map(r=>'search_document: '+r.content)}}}];"
+      },
+      "name": "Prepare demo articles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        0
+      ],
+      "id": "5043ca95-b138-4b11-b6e2-25178bf30faf"
+    },
+    {
+      "parameters": {
+        "content": "### 2. Prepare content\nTen English articles, two sections per article. Each section becomes one chunk. Change the revision when editing content.",
+        "height": 240,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note Prepare demo articles",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        336,
+        176
+      ],
+      "id": "67d47908-c5bd-472f-8d43-c7d0cbfca2d4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/embed",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "name": "Embed with Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "791b9c3c-b1dc-4c27-b695-42dbec795903"
+    },
+    {
+      "parameters": {
+        "content": "### 3. Embed documents\nSend 20 sections to local Ollama. Use the same model with search_query for retrieval later. Check the host against your Ollama credential.",
+        "height": 240,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note Embed with Ollama",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        688,
+        176
+      ],
+      "id": "773e003b-a8a1-429c-8d4a-1e8f45b0b1ea"
+    },
+    {
+      "parameters": {
+        "jsCode": "const {rows,body} = $('Prepare demo articles').first().json;\nconst {model,embeddings}=$input.first().json;\nif(model!==body.model || !Array.isArray(embeddings) || embeddings.length!==rows.length) throw Error('Unexpected model or batch size');\nreturn [{json:{batch:rows.map((r,i)=>{\n const v=embeddings[i];\n if(!Array.isArray(v)||v.length!==768||!v.every(Number.isFinite)||!v.some(x=>x!==0)) throw Error('Invalid vector '+i);\n return {...r, embedding:JSON.stringify(v),embedding_model:model};\n})}}];"
+      },
+      "name": "Validate embeddings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        0
+      ],
+      "id": "3bfdc9c7-1c40-4a8c-985f-530d63e44127"
+    },
+    {
+      "parameters": {
+        "content": "### 4. Validate\nCheck the model name, count and all 768 values in each vector. Fail before writing if a vector is missing or invalid.",
+        "height": 240,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note Validate embeddings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        176
+      ],
+      "id": "7d89e4e5-7616-486d-ba46-a9ed3d8c8ff6"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH src AS (\n SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(\n source_ref text,revision text,title text,chunk_index integer,content text,embedding text,embedding_model text)\n), docs AS (\n INSERT INTO service_desk.knowledge_documents(source_ref,revision,title)\n SELECT DISTINCT source_ref,revision,title FROM src\n ON CONFLICT (source_ref,revision) DO NOTHING\n RETURNING id,source_ref,revision\n), chunks AS (\n INSERT INTO service_desk.knowledge_chunks(document_id,chunk_index,content,embedding,embedding_model)\n SELECT d.id,s.chunk_index,s.content,s.embedding::vector(768),s.embedding_model\n FROM src s JOIN docs d USING(source_ref,revision)\n RETURNING 1\n)\nSELECT (SELECT count(*)::int FROM docs) AS documents_added,\n (SELECT count(*)::int FROM chunks) AS chunks_added,\n (SELECT count(DISTINCT (source_ref,revision))::int FROM src)-(SELECT count(*)::int FROM docs) AS revisions_skipped;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.batch)] }}"
+        }
+      },
+      "name": "Store draft knowledge",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1440,
+        0
+      ],
+      "id": "fe38d3c2-6a6f-4951-8ae2-8a806e8a6001"
+    },
+    {
+      "parameters": {
+        "content": "### 5. Store drafts\nSelect IT Service Desk PostgreSQL. Inserts new revisions and their chunks together. Existing revisions are skipped. Review before approval.",
+        "height": 240,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note Store draft knowledge",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        176
+      ],
+      "id": "763aa7a4-5474-48b8-b03e-0eb1d6eab9d6"
+    }
+  ],
+  "connections": {
+    "Start demo ingestion": {
+      "main": [
+        [
+          {
+            "node": "Prepare demo articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare demo articles": {
+      "main": [
+        [
+          {
+            "node": "Embed with Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed with Ollama": {
+      "main": [
+        [
+          {
+            "node": "Validate embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate embeddings": {
+      "main": [
+        [
+          {
+            "node": "Store draft knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

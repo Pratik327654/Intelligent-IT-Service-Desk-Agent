@@ -1,0 +1,52 @@
+[
+  [
+    "Password reset",
+    "For a forgotten password, open the company sign-in page from a trusted bookmark and select Forgot password. Complete identity verification using an enrolled method.",
+    "If verification fails, contact the helpdesk through the internal directory. Never share a password or one-time code in a ticket."
+  ],
+  [
+    "VPN connectivity",
+    "For remote access problems, check internet access, open the managed VPN client and reconnect using the company profile.",
+    "If VPN login still fails, record the time and error code for Network Operations. Do not disable endpoint protection."
+  ],
+  [
+    "Approved PDF reader",
+    "In this fictional company, Adobe Acrobat Reader is the approved application for opening PDF files. Install it from the managed Software Center.",
+    "If the reader is missing from Software Center, submit a software request with your device ID. Editing PDFs requires separate license approval."
+  ],
+  [
+    "Email setup",
+    "To configure corporate email, open the managed mail client and add your work account through company sign-in. Allow automatic configuration.",
+    "If mail stops syncing, compare with corporate webmail and report the last successful sync time. Do not forward work messages to personal mail."
+  ],
+  [
+    "MFA recovery",
+    "For a lost authenticator, contact Identity Support through the employee directory to verify identity before resetting multifactor authentication.",
+    "Report lost devices or unexpected approval prompts immediately. Reject prompts you did not initiate and never disclose verification codes."
+  ],
+  [
+    "Software installation",
+    "For a new application, search the company software catalog and use the managed installer if available.",
+    "For unlisted software, submit the product name, business purpose and device ID for review. Wait for approval before installing."
+  ],
+  [
+    "Printer troubleshooting",
+    "If a print job is stuck, confirm the correct office printer, check its display and review your print queue.",
+    "Cancel your own stalled job and retry once. If the printer remains offline, send its asset tag, location and error code to IT."
+  ],
+  [
+    "Office network troubleshooting",
+    "If office Wi-Fi disconnects, confirm airplane mode is off and reconnect to the managed corporate wireless profile.",
+    "If nearby colleagues are also offline, report the floor, affected area and start time to Network Operations."
+  ],
+  [
+    "ERP access",
+    "For a single ERP sign-in problem, confirm access through the approved corporate network and check the internal application status page.",
+    "If multiple users cannot access ERP, escalate to Application Support with affected users, deadline and workaround availability. Do not mark an outage resolved from these instructions."
+  ],
+  [
+    "Account unlock",
+    "If sign-in reports a locked account, stop retrying and use Unlock account on the trusted employee sign-in page.",
+    "If the account locks again, report the time and affected device to Identity Support. Report unfamiliar sign-in activity immediately."
+  ]
+]

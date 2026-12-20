@@ -1,0 +1,39 @@
+
+.env
+
+.env.*
+
+!.env.example
+
+*.log
+
+*.bak
+
+backups/
+
+secrets/
+
+.DS_Store
+
+Thumbs.db
+
+# Local Docker configuration
+docker-compose.override.yml
+
+# Local runtime data
+n8n_data/
+postgres_data/
+ollama_data/
+
+# Private exports
+private-exports/
+*.pem
+*.key
+
+# Python
+__pycache__/
+.venv/
+
+# IDE
+.idea/
+.vscode/

@@ -1,0 +1,122 @@
+{
+  "name": "IT-Runtime-Errors",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Automatic failure",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3ac4dade-947e-4099-adb6-8a8cde92a12f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const {workflow:w={}, execution:e={}, trigger:t={}}=$input.first().json;\nconst err=e.error ?? t.error ?? {};\nconst clean=x=>typeof x==='string'||typeof x==='number'?String(x).trim().slice(0,120)||null:null;\nconst wid=clean(w.id), eid=clean(e.id);\nconst kind=clean(err.name);\nreturn [{json:{\n event_key:wid && eid ? JSON.stringify([wid,eid]) : 'handler-'+$execution.id,\n workflow_id:wid,workflow_name:clean(w.name)||'Unknown',execution_id:eid,\n failed_node:clean(e.lastNodeExecuted)||clean(err.node?.name),\n run_mode:clean(e.mode)||clean(t.mode),\n error_type:kind && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(kind)?kind:'WorkflowError'\n}}];"
+      },
+      "name": "Keep metadata only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        0
+      ],
+      "id": "15a8cae2-2d73-4b34-8919-7b5980e6de07"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO service_desk.runtime_errors\n(event_key,workflow_id,workflow_name,execution_id,failed_node,run_mode,error_type)\nSELECT j->>'event_key',j->>'workflow_id',j->>'workflow_name',j->>'execution_id',\n       j->>'failed_node',j->>'run_mode',j->>'error_type'\nFROM (SELECT $1::jsonb AS j) AS payload\nON CONFLICT DO NOTHING RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      },
+      "name": "Log once",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        688,
+        0
+      ],
+      "id": "f24b147f-9cb9-4605-89bc-f89b55c332d5"
+    },
+    {
+      "parameters": {
+        "content": "### 1. Receive failures\nPublish this workflow. Select it in the source workflow settings. Manual tests do not trigger it.",
+        "height": 180,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "2b05e434-e1b0-4188-ba5d-52368771f3df"
+    },
+    {
+      "parameters": {
+        "content": "### 2. Limit data\nExclude messages, stacks and input data from the SQL log. Keep names free of private data.",
+        "height": 180,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        336,
+        176
+      ],
+      "id": "ca3f6570-6046-45cc-8d35-2178d592422a"
+    },
+    {
+      "parameters": {
+        "content": "### 3. Save metadata\nChoose IT Service Desk PostgreSQL. If the database is unavailable, inspect n8n Executions. No email retries.",
+        "height": 180,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        688,
+        176
+      ],
+      "id": "ba76e565-e137-44a0-bf97-20e5dbdd6eae"
+    }
+  ],
+  "connections": {
+    "Automatic failure": {
+      "main": [
+        [
+          {
+            "node": "Keep metadata only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep metadata only": {
+      "main": [
+        [
+          {
+            "node": "Log once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

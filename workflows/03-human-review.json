@@ -1,0 +1,327 @@
+{
+  "name": "IT Case Desk",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "IT Service Desk | Next case",
+        "formDescription": "Choose a queue. The highest priority case appears first. Use only local sample tickets.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Queue",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "REVIEW"
+                  },
+                  {
+                    "option": "RESOLUTION"
+                  },
+                  {
+                    "option": "INVESTIGATION"
+                  },
+                  {
+                    "option": "CLOSURE"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Filter",
+              "placeholder": "Optional request ID. Leave blank for next case."
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "buttonLabel": "View ticket"
+        }
+      },
+      "name": "Choose demo ticket",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        0
+      ],
+      "id": "2426a04b-be2c-4e8e-83f3-19f40a327c32",
+      "webhookId": "de300f53-1177-4e79-a204-c6122a0cfbea"
+    },
+    {
+      "parameters": {
+        "content": "### 1. Choose a queue\nUse Basic Auth with demo-reviewer. Only new example.com tickets qualify. Leave the filter blank for automatic selection.",
+        "height": 230,
+        "width": 320,
+        "color": 5
+      },
+      "name": "Note Choose demo ticket",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "09e7004f-68aa-4346-9150-84234e33c2b6"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT (SELECT to_jsonb(q) FROM service_desk.live_demo_queue q WHERE stage=$1::text AND ($2::text='*' OR request_id=$2::text) ORDER BY priority,created_at,ticket_id LIMIT 1) AS review",
+        "options": {
+          "queryReplacement": "={{ [$json.Queue, ($json.Filter || '').trim() || '*'] }}"
+        }
+      },
+      "name": "Read pending ticket",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        432,
+        0
+      ],
+      "id": "152737c2-82a5-444e-830f-b14f657d6a52"
+    },
+    {
+      "parameters": {
+        "content": "### 2. Current database state\nUse IT Service Desk PostgreSQL. No ticket IDs are hardcoded. Review, investigate, resolve or close in separate runs.",
+        "height": 230,
+        "width": 320,
+        "color": 5
+      },
+      "name": "Note Read pending ticket",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        352,
+        176
+      ],
+      "id": "f04ad069-9a52-46a1-a0a5-7582c6d1476f"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r=$json.review;\nif(!r)return {json:{empty:true,info:'No matching ticket. Select PREVIEW to finish.'}};\nconst esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;');\nconst guide={REVIEW:'APPROVE with a proposed response or REJECT for investigation.',RESOLUTION:'RESOLVE only after verifying the answer or fix. Enter the verified resolution.',INVESTIGATION:'Investigate first. RESOLVE only after verifying the fix. Record evidence.',CLOSURE:'CLOSE only after confirming resolution. Record the confirmation.'};\nconst info=[r.request_id+' | '+r.priority+' | '+r.assigned_team,r.subject,r.description,r.context,guide[r.stage]].map(esc).join('<br><br>');\nreturn {json:{...r,info}};"
+      },
+      "name": "Prepare review context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "798e6a8d-5aef-4cb4-b78f-0fc65601f10e"
+    },
+    {
+      "parameters": {
+        "content": "### 3. Inspect case\nCheck the request, team, reason or response and current state. Ticket identity stays in the workflow.",
+        "height": 230,
+        "width": 320,
+        "color": 5
+      },
+      "name": "Note Prepare review context",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        704,
+        176
+      ],
+      "id": "8c5b5a55-72ac-4882-82c8-d90bed4631bf"
+    },
+    {
+      "parameters": {
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "PREVIEW"
+                  },
+                  {
+                    "option": "APPROVE"
+                  },
+                  {
+                    "option": "REJECT"
+                  },
+                  {
+                    "option": "RESOLVE"
+                  },
+                  {
+                    "option": "CLOSE"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Comments",
+              "fieldType": "textarea",
+              "placeholder": "Resolution for approval, or investigation notes for rejection. Optional for preview."
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Review ticket",
+          "formDescription": "={{ $json.info + '<br><br>PREVIEW makes no changes. Other choices save a decision. Enter 10 or more non-space characters for changes.' }}",
+          "buttonLabel": "Continue"
+        }
+      },
+      "name": "Review ticket",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        0
+      ],
+      "id": "65e28e80-eb0b-47d9-8384-2d52c6da95cf",
+      "webhookId": "89473e48-5a3d-49da-acc1-f033a84f5782"
+    },
+    {
+      "parameters": {
+        "content": "### 4. Decide\nOnly use the action shown in the case instructions. PREVIEW is safe at every stage. This form does not send email.",
+        "height": 230,
+        "width": 320,
+        "color": 5
+      },
+      "name": "Note Review ticket",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        176
+      ],
+      "id": "978a25ec-3217-4d70-a400-e99d9de01e53"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT CASE WHEN $1::text='empty' THEN jsonb_build_object('result','QUEUE_EMPTY','ticket_status','No change') ELSE service_desk.act_demo_ticket($1::uuid,$2::text,$3::text,$4::text,$5::text) END AS outcome",
+        "options": {
+          "queryReplacement": "={{ [$('Prepare review context').first().json.ticket_id || 'empty', $('Prepare review context').first().json.status || 'empty', $('Prepare review context').first().json.review_id || 'none', $json.Decision, $json.Comments || ''] }}"
+        }
+      },
+      "name": "Apply review decision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1504,
+        0
+      ],
+      "id": "be32b6ab-1c6d-4341-8896-d02120ea359f"
+    },
+    {
+      "parameters": {
+        "content": "### 5. Save once\nSelect IT Service Desk PostgreSQL. The database checks for stale forms and records comments, stage and timestamp atomically.",
+        "height": 230,
+        "width": 320,
+        "color": 5
+      },
+      "name": "Note Apply review decision",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        176
+      ],
+      "id": "60c1e951-0fc8-49c2-80cc-890d9c576dbe"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "={{ $json.outcome.result }}",
+        "completionMessage": "={{ ($json.outcome.request_id || 'Queue') + ' | ' + $json.outcome.ticket_status + '. No mail sent by this form.' }}",
+        "options": {}
+      },
+      "name": "Show review receipt",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1856,
+        0
+      ],
+      "id": "24ad7a79-56f3-4a3a-acb2-0a57aa46b733",
+      "webhookId": "5729f41c-f470-415c-b63f-1e67cfbd3550"
+    },
+    {
+      "parameters": {
+        "content": "### 6. Receipt\nA separate mail workflow reads the current stage. A closed ticket leaves the queue.",
+        "height": 230,
+        "width": 320,
+        "color": 5
+      },
+      "name": "Note Show review receipt",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        176
+      ],
+      "id": "7238de58-4d10-4b6e-b423-95527407e4a3"
+    }
+  ],
+  "connections": {
+    "Choose demo ticket": {
+      "main": [
+        [
+          {
+            "node": "Read pending ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pending ticket": {
+      "main": [
+        [
+          {
+            "node": "Prepare review context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare review context": {
+      "main": [
+        [
+          {
+            "node": "Review ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review ticket": {
+      "main": [
+        [
+          {
+            "node": "Apply review decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply review decision": {
+      "main": [
+        [
+          {
+            "node": "Show review receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

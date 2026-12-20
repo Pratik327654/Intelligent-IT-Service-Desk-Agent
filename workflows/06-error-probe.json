@@ -1,0 +1,102 @@
+{
+  "name": "IT-Error-Probe",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "IT Service Desk | Error test",
+        "formDescription": "One submission intentionally fails. No tickets or email are involved.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Test",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Run controlled failure"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Run once"
+        }
+      },
+      "name": "Local test only",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "671daaf6-a829-4221-ac19-4c46201b4993",
+      "webhookId": "b55d1a19-6fdb-4a80-a678-752476815097"
+    },
+    {
+      "parameters": {
+        "jsCode": "throw new Error('Intentional service desk test');"
+      },
+      "name": "Controlled failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        0
+      ],
+      "id": "c1071a37-7f95-43d1-9ddf-f1fa70bd2b24"
+    },
+    {
+      "parameters": {
+        "content": "### 1. Local form\nSet Basic Auth and select IT-Runtime-Errors in workflow settings. Publish and submit the localhost Production URL once.",
+        "height": 180,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "fed8ac92-b405-4c44-a2b5-095b7a3e264f"
+    },
+    {
+      "parameters": {
+        "content": "### 2. Expected failure\nCheck Executions and the runtime_errors table. Unpublish this probe after the test.",
+        "height": 180,
+        "width": 300,
+        "color": 5
+      },
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        336,
+        176
+      ],
+      "id": "b8034d25-a07d-41b7-b980-72a954c8a3d7"
+    }
+  ],
+  "connections": {
+    "Local test only": {
+      "main": [
+        [
+          {
+            "node": "Controlled failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
