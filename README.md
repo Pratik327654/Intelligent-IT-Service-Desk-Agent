@@ -8,6 +8,7 @@ An employee asks how to set up corporate email and how much an extra 100 GB cost
 
 | Local demo evidence | Result |
 |---|---|
+| Isolated verification | [11 of 11 passed](docs/isolated-verification.md) including two n8n ingestion runs with no duplicate chunks |
 | Database regression checks | [25 of 25 passed](screenshots/regression.webp) on the recorded ticket states |
 | Knowledge base consistency | 10 articles and 20 of 20 expected chunks matched the approved retrieval view |
 | Scheduled notifications | [Five-minute schedule](screenshots/schedule.webp) with a confirmed demo email and no duplicate observed at the next interval |
@@ -60,6 +61,6 @@ Expect 20 matched chunks and zero to review. The [25-check regression suite](doc
 
 ## Setup status and limits
 
-The local demo ran with n8n 3.6.6 and PostgreSQL 17 with pgvector. The two public Compose files passed service discovery. A clean installation from the exports remains unverified. See [configuration notes](docs/setup.md) before importing.
+The local demo ran with n8n 3.6.6 and PostgreSQL 17 with pgvector. The two public Compose files passed service discovery. An isolated test imported all six workflows and executed knowledge ingestion twice against a fresh database. A complete deployment with live integrations remains unverified. See [configuration notes](docs/setup.md) before importing.
 
 The policies and employees are fictional. Gmail sends real demo copies to the configured owner inbox. A unique stage key prevents repeat claims, but an interrupted SMTP transaction can leave delivery uncertain. Inspect the mailbox and log before retrying. Database checks cover the recorded cases and do not estimate model accuracy.
